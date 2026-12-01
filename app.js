@@ -8,6 +8,7 @@ const loginScreen = document.querySelector("#login-screen");
 const appShell = document.querySelector("#app-shell");
 const backendConfig = window.GATHERWELL_SUPABASE || {};
 const authRedirectUrl = "https://project-l79q.netlify.app/";
+const bookingConfirmationUrl = new URL(".netlify/functions/send-booking-confirmation", authRedirectUrl).toString();
 const configuredKey = typeof backendConfig.anonKey === "string" ? backendConfig.anonKey : "";
 const keyClaimsServiceRole = (() => {
   if (configuredKey.startsWith("sb_secret_")) return true;
@@ -113,6 +114,7 @@ function normalizeBooking(row) {
     date: row.booking_date,
     time: displayTime(row.starts_at, row.ends_at),
     status: row.status,
+    confirmationEmailStatus: row.confirmation_email_status || "not_sent",
     notes: row.notes || ""
   };
 }
@@ -170,6 +172,34 @@ async function refreshData() {
   state.bookings = bookingResult.data.map(normalizeBooking);
   state.availability = availabilityResult.data;
   state.maintenance = maintenanceResult.data.map(normalizeMaintenance);
+}
+async function sendBookingConfirmation(bookingId) {
+  const { data, error } = await supabaseClient.auth.getSession();
+  if (error) throw error;
+  if (!data.session) throw new Error("Your session expired. Sign in again and retry the notification.");
+
+  const response = await fetch(bookingConfirmationUrl, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${data.session.access_token}`,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ bookingId })
+  });
+  let result;
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("The email service returned an unreadable response. Check the Netlify function deployment.");
+  }
+  if (!result || typeof result !== "object") {
+    throw new Error("The email service returned an invalid response.");
+  }
+  if (!response.ok) throw new Error(result.error || "The confirmation email could not be sent.");
+  if (!["sent", "already_sent", "sending"].includes(result.status)) {
+    throw new Error("The email service did not confirm the notification status.");
+  }
+  return result.status;
 }
 async function loadAuthenticatedUser(authUser) {
   const { data: profile, error } = await supabaseClient
@@ -256,7 +286,7 @@ function maintenanceRows(items) {
 function bookingTable(bookings) {
   if (!bookings.length) return `<div class="empty-state"><strong>No bookings found</strong>Try changing your search or filters.</div>`;
   const isAdmin = currentUser?.role === "admin";
-  return `<div class="table-wrap"><table class="data-table"><thead><tr><th>EVENT</th><th>DATE &amp; TIME</th><th>HALL</th>${isAdmin ? "<th>CONTACT</th>" : ""}<th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>${bookings.map((booking) => `<tr><td><strong>${esc(booking.event)}</strong><br><span style="color:#929a94">${booking.guests} guests</span></td><td>${formatDate(booking.date)}<br><span style="color:#929a94">${esc(booking.time)}</span></td><td>${esc(booking.hall)}</td>${isAdmin ? `<td>${esc(booking.contact)}<br><span style="color:#929a94">${esc(booking.email)}</span></td>` : ""}<td>${statusTag(booking.status)}</td><td><div class="table-actions">${isAdmin ? `${booking.status === "pending" ? `<button class="mini-action approve" data-action="approve" data-id="${booking.id}" aria-label="Approve ${esc(booking.event)}">✓</button><button class="mini-action reject" data-action="reject" data-id="${booking.id}" aria-label="Decline ${esc(booking.event)}">×</button>` : ""}<button class="mini-action" data-action="edit-booking" data-id="${booking.id}" aria-label="Edit ${esc(booking.event)}" title="Edit booking">✎</button><button class="mini-action reject" data-action="delete-booking" data-id="${booking.id}" aria-label="Delete ${esc(booking.event)}" title="Delete booking">×</button>` : (["pending", "confirmed"].includes(booking.status) && bookingCanCancel(booking) ? `<button class="mini-action reject" data-action="cancel" data-id="${booking.id}" aria-label="Cancel ${esc(booking.event)}" title="Cancel booking">×</button>` : "")}</div></td></tr>`).join("")}</tbody></table></div>`;
+  return `<div class="table-wrap"><table class="data-table"><thead><tr><th>EVENT</th><th>DATE &amp; TIME</th><th>HALL</th>${isAdmin ? "<th>CONTACT</th>" : ""}<th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>${bookings.map((booking) => `<tr><td><strong>${esc(booking.event)}</strong><br><span style="color:#929a94">${booking.guests} guests</span></td><td>${formatDate(booking.date)}<br><span style="color:#929a94">${esc(booking.time)}</span></td><td>${esc(booking.hall)}</td>${isAdmin ? `<td>${esc(booking.contact)}<br><span style="color:#929a94">${esc(booking.email)}</span></td>` : ""}<td>${statusTag(booking.status)}</td><td><div class="table-actions">${isAdmin ? `${booking.status === "pending" ? `<button class="mini-action approve" data-action="approve" data-id="${booking.id}" aria-label="Approve ${esc(booking.event)}">✓</button><button class="mini-action reject" data-action="reject" data-id="${booking.id}" aria-label="Decline ${esc(booking.event)}">×</button>` : ""}${booking.status === "confirmed" && booking.confirmationEmailStatus !== "sent" ? `<button class="mini-action" data-action="send-confirmation-email" data-id="${booking.id}" aria-label="Send confirmation email for ${esc(booking.event)}" title="Send or retry confirmation email">✉</button>` : ""}<button class="mini-action" data-action="edit-booking" data-id="${booking.id}" aria-label="Edit ${esc(booking.event)}" title="Edit booking">✎</button><button class="mini-action reject" data-action="delete-booking" data-id="${booking.id}" aria-label="Delete ${esc(booking.event)}" title="Delete booking">×</button>` : (["pending", "confirmed"].includes(booking.status) && bookingCanCancel(booking) ? `<button class="mini-action reject" data-action="cancel" data-id="${booking.id}" aria-label="Cancel ${esc(booking.event)}" title="Cancel booking">×</button>` : "")}</div></td></tr>`).join("")}</tbody></table></div>`;
 }
 function bookingCanCancel(booking) {
   const startTime = timeParts(booking.time)[0];
@@ -363,11 +393,31 @@ function render() {
 async function changeBookingStatus(id, status) {
   if (!currentUser || (currentUser.role !== "admin" && status !== "cancelled")) return;
   if (status === "cancelled" && !window.confirm("Cancel this booking request?")) return;
+  const previousBooking = state.bookings.find((booking) => booking.id === id);
   const { error } = await supabaseClient.from("bookings").update({ status }).eq("id", id);
   if (error) throw error;
+  let emailStatus = null;
+  let emailError = null;
+  if (status === "confirmed" && previousBooking?.status !== "confirmed") {
+    try {
+      emailStatus = await sendBookingConfirmation(id);
+    } catch (error) {
+      emailError = error;
+    }
+  }
   await refreshData();
   render();
-  toast(status === "cancelled" ? "Your booking was cancelled." : `Booking ${status === "confirmed" ? "approved" : "declined"}.`);
+  if (emailError) {
+    toast(`Booking approved, but its confirmation email was not sent: ${emailError.message}`);
+  } else if (emailStatus === "sent") {
+    toast("Booking approved and confirmation email sent to the requester.");
+  } else if (emailStatus === "already_sent") {
+    toast("Booking approved. Its confirmation email was already sent.");
+  } else if (emailStatus === "sending") {
+    toast("Booking approved. Its confirmation email is already being sent.");
+  } else {
+    toast(status === "cancelled" ? "Your booking was cancelled." : `Booking ${status === "confirmed" ? "approved" : "declined"}.`);
+  }
 }
 function openBooking() {
   bookingForm.innerHTML = bookingFormMarkup;
@@ -497,6 +547,29 @@ document.addEventListener("click", async (event) => {
     } catch (error) {
       toast(backendErrorMessage(error));
     }
+  } else if (target.dataset.action === "send-confirmation-email") {
+    if (currentUser?.role !== "admin") return;
+    target.disabled = true;
+    let emailStatus;
+    try {
+      emailStatus = await sendBookingConfirmation(target.dataset.id);
+    } catch (error) {
+      toast(`Confirmation email was not sent: ${error.message}`);
+      target.disabled = false;
+      return;
+    }
+    try {
+      await refreshData();
+      render();
+    } catch (error) {
+      toast(`The email status could not be refreshed: ${backendErrorMessage(error)}`);
+      return;
+    }
+    toast(emailStatus === "sent"
+      ? "Confirmation email sent to the requester."
+      : emailStatus === "already_sent"
+        ? "This booking's confirmation email was already sent."
+        : "The confirmation email is already being sent.");
   } else if (target.dataset.action === "edit-maintenance") {
     const item = state.maintenance.find((task) => task.id === target.dataset.id);
     if (item) openMaintenance(item);
@@ -627,14 +700,36 @@ bookingForm.addEventListener("submit", async (event) => {
         status: mode === "edit-booking" ? data.status : "pending",
         notes: data.notes.trim()
       };
+      const previousBooking = mode === "edit-booking"
+        ? state.bookings.find((booking) => booking.id === bookingForm.dataset.id)
+        : null;
       const { error } = mode === "edit-booking"
         ? await supabaseClient.from("bookings").update(bookingEntry).eq("id", bookingForm.dataset.id)
         : await supabaseClient.from("bookings").insert({ ...bookingEntry, user_id: currentUser.id });
       if (error) throw error;
+      let emailStatus = null;
+      let emailError = null;
+      if (mode === "edit-booking" && data.status === "confirmed" && previousBooking?.status !== "confirmed") {
+        try {
+          emailStatus = await sendBookingConfirmation(bookingForm.dataset.id);
+        } catch (error) {
+          emailError = error;
+        }
+      }
       await refreshData();
       modal.hidden = true;
       render();
-      toast(mode === "edit-booking" ? "Booking updated." : "Booking request sent. It’s waiting for the hall administrator’s approval.");
+      if (emailError) {
+        toast(`Booking saved as confirmed, but its confirmation email was not sent: ${emailError.message}`);
+      } else if (emailStatus === "sent") {
+        toast("Booking confirmed and email sent to the requester.");
+      } else if (emailStatus === "already_sent") {
+        toast("Booking updated. Its confirmation email was already sent.");
+      } else if (emailStatus === "sending") {
+        toast("Booking confirmed. Its confirmation email is already being sent.");
+      } else {
+        toast(mode === "edit-booking" ? "Booking updated." : "Booking request sent. It’s waiting for the hall administrator’s approval.");
+      }
     } catch (error) {
       toast(backendErrorMessage(error));
     } finally {
