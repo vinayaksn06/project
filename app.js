@@ -1,6 +1,8 @@
 const content = document.querySelector("#content");
 const modal = document.querySelector("#modal-backdrop");
+const passwordModal = document.querySelector("#password-modal-backdrop");
 const bookingForm = document.querySelector("#booking-form");
+const passwordForm = document.querySelector("#password-form");
 const bookingFormMarkup = bookingForm.innerHTML;
 const loginScreen = document.querySelector("#login-screen");
 const appShell = document.querySelector("#app-shell");
@@ -60,6 +62,7 @@ const formatDate = (value, options = {}) =>
 let activePage = "overview";
 let weekShift = 0;
 let currentUser = null;
+let loginRole = "user";
 let state = { bookings: [], maintenance: [], availability: [] };
 let halls = [];
 const esc = (value) => String(value).replace(/[&<>"']/g, (character) => ({
@@ -191,6 +194,13 @@ function showAuthError(message, signup = false) {
   const target = document.querySelector(signup ? "#signup-error" : "#login-error");
   target.textContent = message;
 }
+function closePasswordModal() {
+  passwordModal.hidden = true;
+  passwordForm.reset();
+  const error = document.querySelector("#password-error");
+  error.textContent = "";
+  error.hidden = true;
+}
 function scheduleMarkup(title = "This week at a glance", subtitle = "A little look at what’s happening around the hall.") {
   const start = weekStart();
   const days = Array.from({ length: 7 }, (_, index) => {
@@ -246,7 +256,7 @@ function maintenanceRows(items) {
 function bookingTable(bookings) {
   if (!bookings.length) return `<div class="empty-state"><strong>No bookings found</strong>Try changing your search or filters.</div>`;
   const isAdmin = currentUser?.role === "admin";
-  return `<div class="table-wrap"><table class="data-table"><thead><tr><th>EVENT</th><th>DATE &amp; TIME</th><th>HALL</th>${isAdmin ? "<th>CONTACT</th>" : ""}<th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>${bookings.map((booking) => `<tr><td><strong>${esc(booking.event)}</strong><br><span style="color:#929a94">${booking.guests} guests</span></td><td>${formatDate(booking.date)}<br><span style="color:#929a94">${esc(booking.time)}</span></td><td>${esc(booking.hall)}</td>${isAdmin ? `<td>${esc(booking.contact)}<br><span style="color:#929a94">${esc(booking.email)}</span></td>` : ""}<td>${statusTag(booking.status)}</td><td><div class="table-actions">${isAdmin ? (booking.status === "pending" ? `<button class="mini-action approve" data-action="approve" data-id="${booking.id}" aria-label="Approve ${esc(booking.event)}">✓</button><button class="mini-action reject" data-action="reject" data-id="${booking.id}" aria-label="Decline ${esc(booking.event)}">×</button>` : `<button class="mini-action" data-action="details" data-id="${booking.id}" aria-label="View ${esc(booking.event)}">↗</button>`) : (["pending", "confirmed"].includes(booking.status) && bookingCanCancel(booking) ? `<button class="mini-action reject" data-action="cancel" data-id="${booking.id}" aria-label="Cancel ${esc(booking.event)}" title="Cancel booking">×</button>` : "")}</div></td></tr>`).join("")}</tbody></table></div>`;
+  return `<div class="table-wrap"><table class="data-table"><thead><tr><th>EVENT</th><th>DATE &amp; TIME</th><th>HALL</th>${isAdmin ? "<th>CONTACT</th>" : ""}<th>STATUS</th><th>ACTIONS</th></tr></thead><tbody>${bookings.map((booking) => `<tr><td><strong>${esc(booking.event)}</strong><br><span style="color:#929a94">${booking.guests} guests</span></td><td>${formatDate(booking.date)}<br><span style="color:#929a94">${esc(booking.time)}</span></td><td>${esc(booking.hall)}</td>${isAdmin ? `<td>${esc(booking.contact)}<br><span style="color:#929a94">${esc(booking.email)}</span></td>` : ""}<td>${statusTag(booking.status)}</td><td><div class="table-actions">${isAdmin ? `${booking.status === "pending" ? `<button class="mini-action approve" data-action="approve" data-id="${booking.id}" aria-label="Approve ${esc(booking.event)}">✓</button><button class="mini-action reject" data-action="reject" data-id="${booking.id}" aria-label="Decline ${esc(booking.event)}">×</button>` : ""}<button class="mini-action" data-action="edit-booking" data-id="${booking.id}" aria-label="Edit ${esc(booking.event)}" title="Edit booking">✎</button><button class="mini-action reject" data-action="delete-booking" data-id="${booking.id}" aria-label="Delete ${esc(booking.event)}" title="Delete booking">×</button>` : (["pending", "confirmed"].includes(booking.status) && bookingCanCancel(booking) ? `<button class="mini-action reject" data-action="cancel" data-id="${booking.id}" aria-label="Cancel ${esc(booking.event)}" title="Cancel booking">×</button>` : "")}</div></td></tr>`).join("")}</tbody></table></div>`;
 }
 function bookingCanCancel(booking) {
   const startTime = timeParts(booking.time)[0];
@@ -293,7 +303,7 @@ function renderBookings() {
     return;
   }
   content.innerHTML = `${pageHeading("Bookings", "Review requests and keep every gathering on track.", `<button class="button button-primary" data-open-booking><span>＋</span> New booking</button>`)}
-    <section class="panel"><div class="panel-header"><div><h2 class="panel-title">All bookings</h2><p class="panel-subtitle">${state.bookings.length} bookings on the calendar</p></div><div class="toolbar"><label class="search-field"><span>⌕</span><input id="booking-search" type="search" placeholder="Search bookings…" aria-label="Search bookings"></label><select class="select-filter" id="booking-filter" aria-label="Filter by status"><option value="all">All statuses</option><option value="pending">Awaiting review</option><option value="confirmed">Confirmed</option><option value="declined">Declined</option></select></div></div><div id="booking-table">${bookingTable(bookings)}</div></section>`;
+    <section class="panel"><div class="panel-header"><div><h2 class="panel-title">All bookings</h2><p class="panel-subtitle">${state.bookings.length} bookings on the calendar</p></div><div class="toolbar"><label class="search-field"><span>⌕</span><input id="booking-search" type="search" placeholder="Search bookings…" aria-label="Search bookings"></label><select class="select-filter" id="booking-filter" aria-label="Filter by status"><option value="all">All statuses</option><option value="pending">Awaiting review</option><option value="confirmed">Confirmed</option><option value="declined">Declined</option><option value="cancelled">Cancelled</option></select></div></div><div id="booking-table">${bookingTable(bookings)}</div></section>`;
 }
 function renderAvailability() {
   const start = weekStart();
@@ -318,13 +328,13 @@ function renderAvailability() {
 function renderMaintenance() {
   const ordered = [...state.maintenance].sort((a, b) => a.date.localeCompare(b.date));
   content.innerHTML = `${pageHeading("Maintenance", "Plan the little fixes and regular care that make a big difference.", `<button class="button button-primary" data-open-maintenance><span>＋</span> Schedule maintenance</button>`)}
-    <section class="maintenance-cards">${ordered.map((item) => `<article class="panel task-card"><span class="status ${item.date < dateOffset(0) ? "declined" : "confirmed"}">${item.date < dateOffset(0) ? "Completed" : esc(item.status)}</span><h3>${esc(item.task)}</h3><p>${esc(item.details || "Scheduled hall maintenance.")}</p><div class="task-meta">${esc(item.hall)} &nbsp;·&nbsp; ${formatDate(item.date, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}<br>${esc(item.time)}</div></article>`).join("") || `<div class="panel empty-state"><strong>No maintenance scheduled</strong>Schedule maintenance to keep your halls ready.</div>`}</section>
+    <section class="maintenance-cards">${ordered.map((item) => `<article class="panel task-card"><span class="status ${item.date < dateOffset(0) ? "declined" : "confirmed"}">${item.date < dateOffset(0) ? "Completed" : esc(item.status)}</span><h3>${esc(item.task)}</h3><p>${esc(item.details || "Scheduled hall maintenance.")}</p><div class="task-meta">${esc(item.hall)} &nbsp;·&nbsp; ${formatDate(item.date, { weekday: "short", month: "short", day: "numeric", year: "numeric" })}<br>${esc(item.time)}</div><div class="task-actions"><button class="button button-quiet" data-action="edit-maintenance" data-id="${item.id}">Edit</button><button class="button button-quiet" data-action="delete-maintenance" data-id="${item.id}">Delete</button></div></article>`).join("") || `<div class="panel empty-state"><strong>No maintenance scheduled</strong>Schedule maintenance to keep your halls ready.</div>`}</section>
     <section class="panel"><div class="panel-header"><div><h2 class="panel-title">Upcoming schedule</h2><p class="panel-subtitle">Upcoming work that may affect hall availability.</p></div></div><div class="maintenance-list">${maintenanceRows(ordered.filter((item) => item.date >= dateOffset(0)))}</div></section>`;
 }
 function renderRecords() {
   const sorted = [...state.bookings].sort((a, b) => b.date.localeCompare(a.date));
   content.innerHTML = `${pageHeading("Booking records", "A searchable history of every request and reservation.", `<div class="toolbar"><label class="search-field"><span>⌕</span><input id="record-search" type="search" placeholder="Search records…" aria-label="Search records"></label><button class="button button-quiet" id="export-records">↓ Export CSV</button></div>`)}
-    <section class="panel"><div class="panel-header"><div><h2 class="panel-title">All booking records</h2><p class="panel-subtitle">${sorted.length} records · Includes pending, confirmed, and declined bookings</p></div><select class="select-filter" id="record-filter" aria-label="Filter by status"><option value="all">All statuses</option><option value="pending">Awaiting review</option><option value="confirmed">Confirmed</option><option value="declined">Declined</option></select></div><div id="records-table">${bookingTable(sorted)}</div></section>`;
+    <section class="panel"><div class="panel-header"><div><h2 class="panel-title">All booking records</h2><p class="panel-subtitle">${sorted.length} records · Includes pending, confirmed, declined, and cancelled bookings</p></div><select class="select-filter" id="record-filter" aria-label="Filter by status"><option value="all">All statuses</option><option value="pending">Awaiting review</option><option value="confirmed">Confirmed</option><option value="declined">Declined</option><option value="cancelled">Cancelled</option></select></div><div id="records-table">${bookingTable(sorted)}</div></section>`;
 }
 function render() {
   if (!currentUser) {
@@ -362,6 +372,8 @@ async function changeBookingStatus(id, status) {
 function openBooking() {
   bookingForm.innerHTML = bookingFormMarkup;
   bookingForm.reset();
+  bookingForm.dataset.mode = "booking";
+  delete bookingForm.dataset.id;
   bookingForm.elements.hall.innerHTML = halls.map((hall) => `<option value="${esc(hall.id)}">${esc(hall.name)}</option>`).join("");
   bookingForm.elements.date.value = dateOffset(1);
   if (currentUser?.role === "user") {
@@ -376,19 +388,29 @@ function openBooking() {
   document.querySelector("#modal-eyebrow").textContent = "NEW REQUEST";
   document.querySelector("#modal-title").textContent = "Create a booking";
   document.querySelector("#submit-label").textContent = "Send booking request";
-  bookingForm.dataset.mode = "booking";
   modal.hidden = false;
   bookingForm.elements.event.focus();
 }
-function openMaintenance() {
+function openBookingEdit(booking) {
+  if (currentUser?.role !== "admin") return;
+  const [startsAt, endsAt] = timeParts(booking.time);
+  bookingForm.dataset.mode = "edit-booking";
+  bookingForm.dataset.id = booking.id;
+  bookingForm.innerHTML = `<div class="form-grid"><label class="form-field full">Event name<input name="event" required maxlength="160" value="${esc(booking.event)}"></label><label class="form-field">Contact person<input name="contact" required maxlength="120" value="${esc(booking.contact)}"></label><label class="form-field">Email address<input name="email" type="email" required value="${esc(booking.email)}"></label><label class="form-field">Hall<select name="hall">${halls.map((hall) => `<option value="${esc(hall.id)}" ${hall.id === booking.hallId ? "selected" : ""}>${esc(hall.name)}</option>`).join("")}</select></label><label class="form-field">Guest count<input name="guests" type="number" min="1" required value="${booking.guests}"></label><label class="form-field">Date<input name="date" type="date" required value="${esc(booking.date)}"></label><label class="form-field">Start time<input name="startsAt" type="time" required value="${esc(startsAt)}"></label><label class="form-field">End time<input name="endsAt" type="time" required value="${esc(endsAt)}"></label><label class="form-field">Status<select name="status"><option value="pending" ${booking.status === "pending" ? "selected" : ""}>Pending</option><option value="confirmed" ${booking.status === "confirmed" ? "selected" : ""}>Confirmed</option><option value="declined" ${booking.status === "declined" ? "selected" : ""}>Declined</option><option value="cancelled" ${booking.status === "cancelled" ? "selected" : ""}>Cancelled</option></select></label><label class="form-field full">Notes<textarea name="notes" rows="3">${esc(booking.notes)}</textarea></label></div><div class="modal-actions"><button type="button" class="button button-quiet close-modal">Cancel</button><button type="submit" class="button button-primary"><span id="submit-label">Save booking</span><span>→</span></button></div>`;
+  document.querySelector("#modal-eyebrow").textContent = "BOOKING MANAGEMENT";
+  document.querySelector("#modal-title").textContent = "Edit booking";
+  modal.hidden = false;
+  bookingForm.elements.event.focus();
+}
+function openMaintenance(item = null) {
   if (currentUser?.role !== "admin") return;
   bookingForm.reset();
+  bookingForm.dataset.mode = item ? "edit-maintenance" : "maintenance";
+  if (item) bookingForm.dataset.id = item.id;
+  else delete bookingForm.dataset.id;
   document.querySelector("#modal-eyebrow").textContent = "HALL CARE";
-  document.querySelector("#modal-title").textContent = "Schedule maintenance";
-  document.querySelector("#submit-label").textContent = "Add maintenance task";
-  bookingForm.dataset.mode = "maintenance";
-  bookingForm.innerHTML = `<div class="form-grid"><label class="form-field full">Task name<input name="event" required maxlength="160" placeholder="e.g. Annual fire alarm check"></label><label class="form-field">Hall<select name="hall">${halls.map((hall) => `<option value="${esc(hall.id)}">${esc(hall.name)}</option>`).join("")}</select></label><label class="form-field">Date<input name="date" type="date" required></label><label class="form-field">Time<input name="time" required value="09:00 – 12:00" placeholder="09:00 – 12:00"></label><label class="form-field">Details<input name="notes" placeholder="Optional details"></label></div><div class="modal-actions"><button type="button" class="button button-quiet close-modal">Cancel</button><button type="submit" class="button button-primary"><span id="submit-label">Add maintenance task</span><span>→</span></button></div>`;
-  bookingForm.elements.date.value = dateOffset(1);
+  document.querySelector("#modal-title").textContent = item ? "Edit maintenance" : "Schedule maintenance";
+  bookingForm.innerHTML = `<div class="form-grid"><label class="form-field full">Task name<input name="event" required maxlength="160" placeholder="e.g. Annual fire alarm check" value="${esc(item?.task || "")}"></label><label class="form-field">Hall<select name="hall">${halls.map((hall) => `<option value="${esc(hall.id)}" ${hall.id === item?.hallId ? "selected" : ""}>${esc(hall.name)}</option>`).join("")}</select></label><label class="form-field">Date<input name="date" type="date" required value="${esc(item?.date || dateOffset(1))}"></label><label class="form-field">Start time<input name="startsAt" type="time" required value="${esc(item ? timeParts(item.time)[0] : "09:00")}"></label><label class="form-field">End time<input name="endsAt" type="time" required value="${esc(item ? timeParts(item.time)[1] : "12:00")}"></label><label class="form-field full">Details<textarea name="notes" rows="3" placeholder="Optional details">${esc(item?.details || "")}</textarea></label></div><div class="modal-actions"><button type="button" class="button button-quiet close-modal">Cancel</button><button type="submit" class="button button-primary"><span>${item ? "Save changes" : "Add maintenance task"}</span><span>→</span></button></div>`;
   modal.hidden = false;
   bookingForm.elements.event.focus();
 }
@@ -415,11 +437,18 @@ function exportCsv() {
 function showSignup(show) {
   document.querySelector("#login-form").hidden = show;
   document.querySelector("#signup-form").hidden = !show;
+  document.querySelector("#role-options").hidden = show;
   document.querySelector("#signup-switch").hidden = show;
   document.querySelector("#login-switch").hidden = !show;
   document.querySelector(".login-form-wrap > .eyebrow").textContent = show ? "JOIN YOUR COMMUNITY" : "WELCOME TO GATHERWELL";
-  document.querySelector(".login-form-wrap h2").textContent = show ? "Create your account" : "Sign in to your space";
-  document.querySelector(".login-intro").textContent = show ? "Create an account to request and manage your hall bookings." : "Sign in to manage your hall bookings.";
+  document.querySelector(".login-form-wrap h2").textContent = show
+    ? "Create your account"
+    : loginRole === "admin" ? "Admin sign in" : "Sign in to your space";
+  document.querySelector(".login-intro").textContent = show
+    ? "Create an account to request and manage your hall bookings."
+    : loginRole === "admin"
+      ? "Use an administrator account to manage the community spaces."
+      : "Sign in to manage your hall bookings.";
   document.querySelector("#login-error").textContent = "";
   document.querySelector("#signup-error").textContent = "";
   if (show) document.querySelector("#signup-name").focus();
@@ -429,7 +458,21 @@ function showSignup(show) {
 document.addEventListener("click", async (event) => {
   const target = event.target.closest("button");
   if (!target) return;
-  if (target.matches(".nav-link")) {
+  if (target.matches("[data-login-role]")) {
+    loginRole = target.dataset.loginRole;
+    document.querySelectorAll("[data-login-role]").forEach((option) => {
+      const selected = option === target;
+      option.classList.toggle("selected", selected);
+      option.setAttribute("aria-pressed", selected ? "true" : "false");
+    });
+    document.querySelector(".login-form-wrap h2").textContent =
+      loginRole === "admin" ? "Admin sign in" : "Sign in to your space";
+    document.querySelector(".login-intro").textContent =
+      loginRole === "admin"
+        ? "Use an administrator account to manage the community spaces."
+        : "Sign in to manage your hall bookings.";
+    showAuthError("");
+  } else if (target.matches(".nav-link")) {
     activePage = target.dataset.page;
     document.querySelector("#sidebar").classList.remove("open");
     render();
@@ -440,6 +483,34 @@ document.addEventListener("click", async (event) => {
     openBooking();
   } else if (target.hasAttribute("data-open-maintenance")) {
     openMaintenance();
+  } else if (target.dataset.action === "edit-booking") {
+    const booking = state.bookings.find((item) => item.id === target.dataset.id);
+    if (booking) openBookingEdit(booking);
+  } else if (target.dataset.action === "delete-booking") {
+    if (currentUser?.role !== "admin" || !window.confirm("Permanently delete this booking?")) return;
+    try {
+      const { error } = await supabaseClient.from("bookings").delete().eq("id", target.dataset.id);
+      if (error) throw error;
+      await refreshData();
+      render();
+      toast("Booking deleted.");
+    } catch (error) {
+      toast(backendErrorMessage(error));
+    }
+  } else if (target.dataset.action === "edit-maintenance") {
+    const item = state.maintenance.find((task) => task.id === target.dataset.id);
+    if (item) openMaintenance(item);
+  } else if (target.dataset.action === "delete-maintenance") {
+    if (currentUser?.role !== "admin" || !window.confirm("Permanently delete this maintenance task?")) return;
+    try {
+      const { error } = await supabaseClient.from("maintenance").delete().eq("id", target.dataset.id);
+      if (error) throw error;
+      await refreshData();
+      render();
+      toast("Maintenance task deleted.");
+    } catch (error) {
+      toast(backendErrorMessage(error));
+    }
   } else if (target.dataset.action === "approve" || target.dataset.action === "reject" || target.dataset.action === "cancel") {
     const status = target.dataset.action === "approve" ? "confirmed" : target.dataset.action === "reject" ? "declined" : "cancelled";
     try {
@@ -460,6 +531,14 @@ document.addEventListener("click", async (event) => {
     }
   } else if (target.id === "export-records") {
     if (currentUser?.role === "admin") exportCsv();
+  } else if (target.id === "change-password-button") {
+    passwordForm.reset();
+    document.querySelector("#password-error").textContent = "";
+    document.querySelector("#password-error").hidden = true;
+    passwordModal.hidden = false;
+    passwordForm.elements.currentPassword.focus();
+  } else if (target.matches(".close-password-modal")) {
+    closePasswordModal();
   } else if (target.matches(".close-modal")) {
     modal.hidden = true;
   } else if (target.id === "notification-button") {
@@ -496,51 +575,66 @@ bookingForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (!currentUser || !supabaseClient) return;
   const data = Object.fromEntries(new FormData(bookingForm));
-  const [startsAt, endsAt] = timeParts(data.time);
+  const [startsAt, endsAt] = data.startsAt && data.endsAt
+    ? [data.startsAt, data.endsAt]
+    : timeParts(data.time);
   const submitButton = bookingForm.querySelector('button[type="submit"]');
   submitButton.disabled = true;
-  if (bookingForm.dataset.mode === "maintenance") {
+  const mode = bookingForm.dataset.mode;
+  if (mode === "maintenance" || mode === "edit-maintenance") {
+    if (currentUser.role !== "admin") {
+      submitButton.disabled = false;
+      return;
+    }
     try {
-      const { error } = await supabaseClient.from("maintenance").insert({
+      const maintenanceEntry = {
         hall_id: data.hall,
         task_name: data.event.trim(),
         details: data.notes.trim(),
         booking_date: data.date,
         starts_at: startsAt,
-        ends_at: endsAt,
-        created_by: currentUser.id
-      });
+        ends_at: endsAt
+      };
+      const { error } = mode === "edit-maintenance"
+        ? await supabaseClient.from("maintenance").update(maintenanceEntry).eq("id", bookingForm.dataset.id)
+        : await supabaseClient.from("maintenance").insert({ ...maintenanceEntry, created_by: currentUser.id });
       if (error) throw error;
       await refreshData();
       modal.hidden = true;
       activePage = "maintenance";
       render();
-      toast("Maintenance has been added to the shared schedule.");
+      toast(mode === "edit-maintenance" ? "Maintenance task updated." : "Maintenance has been added to the shared schedule.");
     } catch (error) {
       toast(backendErrorMessage(error));
     } finally {
       submitButton.disabled = false;
     }
   } else {
+    if (mode === "edit-booking" && currentUser.role !== "admin") {
+      submitButton.disabled = false;
+      return;
+    }
     try {
-      const { error } = await supabaseClient.from("bookings").insert({
-        user_id: currentUser.id,
+      const bookingEntry = {
         hall_id: data.hall,
         event_name: data.event.trim(),
-        contact_name: currentUser.role === "user" ? currentUser.name : data.contact.trim(),
-        contact_email: currentUser.role === "user" ? currentUser.email : data.email.trim(),
+        contact_name: mode === "edit-booking" || currentUser.role === "admin" ? data.contact.trim() : currentUser.name,
+        contact_email: mode === "edit-booking" || currentUser.role === "admin" ? data.email.trim() : currentUser.email,
         guest_count: Number(data.guests),
         booking_date: data.date,
         starts_at: startsAt,
         ends_at: endsAt,
-        status: "pending",
+        status: mode === "edit-booking" ? data.status : "pending",
         notes: data.notes.trim()
-      });
+      };
+      const { error } = mode === "edit-booking"
+        ? await supabaseClient.from("bookings").update(bookingEntry).eq("id", bookingForm.dataset.id)
+        : await supabaseClient.from("bookings").insert({ ...bookingEntry, user_id: currentUser.id });
       if (error) throw error;
       await refreshData();
       modal.hidden = true;
       render();
-      toast("Booking request sent. It’s waiting for the hall administrator’s approval.");
+      toast(mode === "edit-booking" ? "Booking updated." : "Booking request sent. It’s waiting for the hall administrator’s approval.");
     } catch (error) {
       toast(backendErrorMessage(error));
     } finally {
@@ -560,10 +654,60 @@ document.querySelector("#login-form").addEventListener("submit", async (event) =
     const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
     if (error) throw error;
     await loadAuthenticatedUser(data.user);
+    if ((loginRole === "admin" && currentUser.role !== "admin") ||
+        (loginRole === "user" && currentUser.role !== "user")) {
+      const message = loginRole === "admin"
+        ? "This account is not authorized for administrator access."
+        : "Use the Administrator option to sign in with an administrator account.";
+      await supabaseClient.auth.signOut();
+      currentUser = null;
+      showAuthError(message);
+      return;
+    }
     render();
   } catch (error) {
     currentUser = null;
     showAuthError(backendErrorMessage(error));
+  } finally {
+    submitButton.disabled = false;
+  }
+});
+passwordForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!currentUser || !supabaseClient) return;
+  const form = event.currentTarget;
+  const data = Object.fromEntries(new FormData(form));
+  const errorMessage = document.querySelector("#password-error");
+  errorMessage.textContent = "";
+  errorMessage.hidden = true;
+  if (data.newPassword !== data.confirmPassword) {
+    errorMessage.textContent = "Your new passwords don’t match. Please try again.";
+    errorMessage.hidden = false;
+    passwordForm.elements.confirmPassword.focus();
+    return;
+  }
+  if (data.currentPassword === data.newPassword) {
+    errorMessage.textContent = "Choose a new password that is different from your current password.";
+    errorMessage.hidden = false;
+    passwordForm.elements.newPassword.focus();
+    return;
+  }
+
+  const submitButton = form.querySelector('button[type="submit"]');
+  submitButton.disabled = true;
+  try {
+    const { error: verificationError } = await supabaseClient.auth.signInWithPassword({
+      email: currentUser.email,
+      password: data.currentPassword
+    });
+    if (verificationError) throw new Error("The current password is incorrect. Please try again.");
+    const { error } = await supabaseClient.auth.updateUser({ password: data.newPassword });
+    if (error) throw error;
+    closePasswordModal();
+    toast("Your password has been updated.");
+  } catch (error) {
+    errorMessage.textContent = backendErrorMessage(error);
+    errorMessage.hidden = false;
   } finally {
     submitButton.disabled = false;
   }
@@ -612,6 +756,9 @@ document.querySelector("#signup-form").addEventListener("submit", async (event) 
 document.querySelector("#mobile-menu").addEventListener("click", () => document.querySelector("#sidebar").classList.toggle("open"));
 modal.addEventListener("click", (event) => {
   if (event.target === modal) modal.hidden = true;
+});
+passwordModal.addEventListener("click", (event) => {
+  if (event.target === passwordModal) closePasswordModal();
 });
 
 async function startApp() {
