@@ -5,6 +5,7 @@ const bookingFormMarkup = bookingForm.innerHTML;
 const loginScreen = document.querySelector("#login-screen");
 const appShell = document.querySelector("#app-shell");
 const backendConfig = window.GATHERWELL_SUPABASE || {};
+const authRedirectUrl = "https://project-l79q.netlify.app/";
 const configuredKey = typeof backendConfig.anonKey === "string" ? backendConfig.anonKey : "";
 const keyClaimsServiceRole = (() => {
   if (configuredKey.startsWith("sb_secret_")) return true;
@@ -590,7 +591,7 @@ document.querySelector("#signup-form").addEventListener("submit", async (event) 
       password: data.password,
       options: {
         data: { full_name: name },
-        emailRedirectTo: `${window.location.origin}${window.location.pathname}`
+        emailRedirectTo: authRedirectUrl
       }
     });
     if (error) throw error;
