@@ -60,7 +60,7 @@
         </form>
         <p class="signup-switch" id="signup-switch">New to Gatherwell? <button type="button" id="show-signup">Create a community account</button></p>
         <p class="signup-switch" id="login-switch" hidden>Already have an account? <button type="button" id="show-login">Sign in</button></p>
-        <p class="login-foot">Need a hand? <a href="mailto:hello@gatherwell.example">Contact our team</a></p>
+        <p class="login-foot">Need a hand? <a href="mailto:vinayakanidagundi0@gmail.com">Contact our team</a></p>
       </div>
     </section>
   </main>
@@ -77,7 +77,7 @@
           <div class="help-icon">✳</div>
           <strong>Need a hand?</strong>
           <p>Our community support team is here to help.</p>
-          <a href="mailto:hello@gatherwell.example">Get in touch <span>↗</span></a>
+          <a href="mailto:vinayakanidagundi0@gmail.com">Get in touch <span>↗</span></a>
         </div>
         <button class="password-change-button" id="change-password-button" type="button">Change password</button>
         <button class="profile-button" id="profile-button" aria-label="Sign out">
@@ -96,19 +96,24 @@
       <footer class="footer"><span>© 2026 Gatherwell</span><span>Made for the places that bring us together <b>♥</b></span></footer>
     </main>
   </div>
+  <div class="update-banner" id="update-banner" role="status" aria-live="polite" hidden>
+    <span>New Update Available</span>
+    <button class="update-banner-button" id="update-refresh" type="button">Refresh</button>
+  </div>
   <div class="toast-region" id="toast-region" aria-live="polite"></div>
   <div class="modal-backdrop" id="modal-backdrop" hidden>
     <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <div class="modal-header"><div><p class="eyebrow" id="modal-eyebrow">NEW REQUEST</p><h2 id="modal-title">Create a booking</h2></div><button class="icon-button close-modal" aria-label="Close dialog">×</button></div>
       <form id="booking-form">
         <div class="form-grid">
-          <label class="form-field full">Event name<input name="event" required maxlength="160" placeholder="e.g. Saturday yoga session"></label>
-          <label class="form-field">Contact person<input name="contact" required maxlength="120" placeholder="Full name"></label>
+          <label class="form-field full">Event name<input name="event" required maxlength="160" placeholder="e.g. Wedding "></label>
+          <label class="form-field">Contact person name<input name="contact" required maxlength="120" placeholder="Full name"></label>
           <label class="form-field">Email address<input name="email" type="email" required placeholder="name@example.com"></label>
-          <label class="form-field">Hall<select name="hall"><option>Main Hall</option><option>Garden Room</option><option>Studio 2</option></select></label>
+          <label class="form-field">Hall<select name="hall"><option>Shubham Meadows</option><option>The Finer Side</option><option>Shankaraa Foundation</option></select></label>
           <label class="form-field">Guest count<input name="guests" type="number" min="1" value="40" required></label>
           <label class="form-field">Date<input name="date" type="date" required></label>
-          <label class="form-field">Time<select name="time"><option>09:00AM – 12:00PM</option><option>09:00AM – 04:00PM</option><option>06:00PM – 9:00PM</option><option>07:00 – 11:50PM</option></select></label>
+          <label class="form-field">Start Time<input type="time" name="start_time" required></label>
+          <label class="form-field">End Time<input type="time" name="end_time" required></label>
           <label class="form-field full">Notes<textarea name="notes" rows="3" placeholder="Anything the team should know?"></textarea></label>
         </div>
         <div class="modal-actions"><button type="button" class="button button-quiet close-modal">Cancel</button><button type="submit" class="button button-primary"><span id="submit-label">Send booking request</span><span>→</span></button></div>
@@ -133,5 +138,6 @@
   <script src="supabase-config.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="app.js"></script>
+  <script src="update-check.js"></script>
 </body>
 </html>
