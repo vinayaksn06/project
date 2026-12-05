@@ -165,12 +165,16 @@ button { cursor: pointer; }
 .mini-action.approve { color: #4e8d61; }.mini-action.reject { color: #b96c62; }
 .mini-action:hover { background: #f6f8f5; }
 .hall-list { padding: 0 18px 12px; }
-.hall-row { align-items: center; border-top: 1px solid #f0f1ee; display: flex; gap: 10px; padding: 11px 0; }
+.hall-row { align-items: flex-start; border-top: 1px solid #f0f1ee; display: flex; gap: 10px; padding: 11px 0; }
 .hall-visual { align-items: center; background: #f0f3ed; border-radius: 7px; color: #68816b; display: flex; font-size: 16px; height: 36px; justify-content: center; width: 39px; }
-.hall-details { flex: 1; }.hall-details strong { font-size: 10px; }.hall-details span { color: #929a94; display: block; font-size: 9px; margin-top: 3px; }
-.hall-references { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 5px; }
-.hall-references a { color: #4e805f; font-size: 9px; text-decoration: none; }
+.hall-details { flex: 1; min-width: 0; }.hall-details strong { font-size: 10px; }.hall-details span { color: #929a94; display: block; font-size: 9px; margin-top: 3px; }
+.hall-references { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 7px; }
+.hall-references a { align-items: center; background: #f0f3ed; border-radius: 5px; color: #4e805f; display: inline-flex; font-size: 11px; min-height: 30px; padding: 5px 9px; text-decoration: none; }
+.hall-references .hall-map-link { background: #4e805f; color: #fff; font-weight: 600; }
 .hall-references a:hover { text-decoration: underline; }
+.hall-photo-gallery { display: flex; gap: 7px; margin: 9px 0 2px; max-width: 100%; overflow-x: auto; padding-bottom: 3px; scroll-snap-type: x proximity; }
+.hall-photo-link { flex: 0 0 100px; scroll-snap-align: start; }
+.hall-photo-gallery img { aspect-ratio: 4 / 3; border-radius: 6px; display: block; height: 75px; object-fit: cover; width: 100px; }
 .occupancy { color: #7b857e; font-size: 9px; text-align: right; width: 74px; }
 .occupancy b { color: #46544b; display: block; font-size: 10px; margin-bottom: 5px; }
 .progress-track { background: #edf0ec; border-radius: 4px; height: 4px; overflow: hidden; width: 100%; }.progress-fill { background: #6f9d79; border-radius: 4px; height: 100%; }
@@ -196,6 +200,7 @@ button { cursor: pointer; }
 .availability-top { align-items: center; display: flex; justify-content: space-between; margin-bottom: 13px; }
 .availability-top strong { font: 700 13px Manrope,sans-serif; }
 .availability-card > .hall-references { margin: -5px 0 12px; }
+.availability-card > .hall-photo-gallery { margin: 0 0 12px; }
 .availability-slots { display: grid; gap: 7px; }
 .availability-slot { align-items: center; border-radius: 5px; display: flex; font-size: 9px; justify-content: space-between; padding: 9px 10px; }
 .availability-slot.free { background: #edf5ef; color: #4e805f; }.availability-slot.busy,.availability-slot.partial { background: #fff2e8; color: #a56a3e; }.availability-slot.blocked { background: #edf2f8; color: #6684a9; }
