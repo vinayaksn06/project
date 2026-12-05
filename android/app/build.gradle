@@ -12,8 +12,8 @@ android {
         applicationId "com.gatherwell.community"
         minSdk 23
         targetSdk 28
-        versionCode 2
-        versionName "1.1"
+        versionCode 3
+        versionName "1.2"
     }
 
     compileOptions {
@@ -30,9 +30,10 @@ dependencies {
     implementation "androidx.webkit:webkit:1.12.1"
 }
 
-tasks.register("prepareWebAssets", Copy) {
+tasks.register("prepareWebAssets", Sync) {
     from(rootProject.projectDir.parentFile) {
         include "index.html", "app.js", "styles.css", "supabase-config.js"
+        include "photos/The Finer Side/reference*.jpeg", "photos/shubham meadow/sm*.jpeg", "photos/Shankeraa foundation/sf*.jpeg"
         exclude "android/**"
     }
     into(layout.buildDirectory.dir("generated/assets/site-v3"))
