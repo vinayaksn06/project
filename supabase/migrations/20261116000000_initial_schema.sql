@@ -373,7 +373,7 @@ create policy "Admins manage maintenance"
 
 grant select, update on public.profiles to authenticated;
 grant select, insert, update, delete on public.halls to authenticated;
-grant insert, select, update on public.bookings to authenticated;
+grant insert, select, update, delete on public.bookings to authenticated;
 grant select, insert, update, delete on public.maintenance to authenticated;
 revoke all on function public.is_admin() from public, anon;
 revoke all on function public.get_public_availability(date, date) from public, anon;
