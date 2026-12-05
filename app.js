@@ -69,6 +69,14 @@ let halls = [];
 const esc = (value) => String(value).replace(/[&<>"']/g, (character) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[character]);
+function externalUrl(value) {
+  try {
+    const url = new URL(value);
+    return ["http:", "https:"].includes(url.protocol) ? url.href : "";
+  } catch {
+    return "";
+  }
+}
 const toast = (message) => {
   const node = document.createElement("div");
   node.className = "toast";
@@ -157,7 +165,7 @@ async function refreshData() {
   if (currentUser.role !== "admin") bookingsQuery.eq("user_id", currentUser.id);
 
   const queries = [
-    supabaseClient.from("halls").select("id,name,capacity,details").eq("is_active", true).order("name"),
+    supabaseClient.from("halls").select("id,name,capacity,details,location_url,photo_links").eq("is_active", true).order("name"),
     bookingsQuery,
     supabaseClient.rpc("get_public_availability", { p_start_date: toISO(start), p_end_date: toISO(end) }),
     currentUser.role === "admin"
@@ -277,8 +285,16 @@ function hallRows() {
   return halls.map((hall, index) => {
     const symbols = ["⌂", "❋", "▧"];
     const occupancy = Math.min(100, state.availability.filter((slot) => slot.hall_id === hall.id && ["pending", "confirmed"].includes(slot.status)).length * 14);
-    return `<div class="hall-row"><div class="hall-visual">${symbols[index % symbols.length]}</div><div class="hall-details"><strong>${esc(hall.name)}</strong><span>Capacity ${hall.capacity} · ${esc(hall.details)}</span></div><div class="occupancy"><b>${occupancy}%</b><div class="progress-track"><div class="progress-fill" style="width:${occupancy}%"></div></div></div></div>`;
+    return `<div class="hall-row"><div class="hall-visual">${symbols[index % symbols.length]}</div><div class="hall-details"><strong>${esc(hall.name)}</strong><span>Capacity ${hall.capacity} · ${esc(hall.details)}</span>${hallReferences(hall)}</div><div class="occupancy"><b>${occupancy}%</b><div class="progress-track"><div class="progress-fill" style="width:${occupancy}%"></div></div></div></div>`;
   }).join("");
+}
+function hallReferences(hall) {
+  const locationUrl = externalUrl(hall.location_url);
+  const photoLinks = Array.isArray(hall.photo_links) ? hall.photo_links : [];
+  return `<div class="hall-references">${locationUrl ? `<a href="${esc(locationUrl)}" target="_blank" rel="noopener noreferrer">Location ↗</a>` : ""}${photoLinks.map((link, index) => {
+    const url = externalUrl(link);
+    return url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Photo reference ${index + 1} ↗</a>` : "";
+  }).join("")}</div>`;
 }
 function maintenanceRows(items) {
   return items.length ? items.map((item) => `<div class="maintenance-row"><div class="maintenance-marker">⌁</div><div class="maintenance-copy"><strong>${esc(item.task)}</strong><span>${formatDate(item.date)} · ${esc(item.hall)}</span></div>${statusTag(item.status)}</div>`).join("") : `<div class="empty-state"><strong>No upcoming maintenance</strong>Everything is looking good.</div>`;
@@ -352,7 +368,7 @@ function renderAvailability() {
         const detail = currentUser?.role === "admin" ? state.bookings.filter((booking) => booking.hallId === hall.id && booking.date === iso && ["pending", "confirmed"].includes(booking.status)).map((booking) => `${booking.time}: ${booking.event}`).join("; ") : "";
         return `<div class="availability-slot ${slotClass}" title="${esc(detail || (maintenance ? "Scheduled maintenance" : status))}"><span>${date.toLocaleDateString("en-US", { weekday: "short" })}, ${formatDate(iso)}</span><b>${status}</b></div>`;
       }).join("");
-      return `<article class="panel availability-card"><div class="availability-top"><strong>${esc(hall.name)}</strong><span class="status confirmed">Capacity ${hall.capacity}</span></div><div class="availability-slots">${availableDays}</div></article>`;
+      return `<article class="panel availability-card"><div class="availability-top"><strong>${esc(hall.name)}</strong><span class="status confirmed">Capacity ${hall.capacity}</span></div>${hallReferences(hall)}<div class="availability-slots">${availableDays}</div></article>`;
     }).join("")}</section><div style="margin-top:16px">${scheduleMarkup("Weekly schedule", "Confirmed bookings, requests, and maintenance in one view.")}</div>`;
 }
 function renderMaintenance() {
