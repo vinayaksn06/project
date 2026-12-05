@@ -66,6 +66,29 @@ let currentUser = null;
 let loginRole = "user";
 let state = { bookings: [], maintenance: [], availability: [] };
 let halls = [];
+const hallPhotoFiles = {
+  "00000000-0000-4000-8000-000000000001": [
+    "photos/shubham meadow/sm1.jpeg",
+    "photos/shubham meadow/sm2.jpeg",
+    "photos/shubham meadow/sm3.jpeg",
+    "photos/shubham meadow/sm4.jpeg",
+    "photos/shubham meadow/sm5.jpeg"
+  ],
+  "00000000-0000-4000-8000-000000000002": [
+    "photos/The Finer Side/reference1.jpeg",
+    "photos/The Finer Side/reference2.jpeg",
+    "photos/The Finer Side/reference3.jpeg",
+    "photos/The Finer Side/reference4.jpeg",
+    "photos/The Finer Side/reference5.jpeg"
+  ],
+  "00000000-0000-4000-8000-000000000003": [
+    "photos/Shankeraa foundation/sf1.jpeg",
+    "photos/Shankeraa foundation/sf2.jpeg",
+    "photos/Shankeraa foundation/sf3.jpeg",
+    "photos/Shankeraa foundation/sf4.jpeg",
+    "photos/Shankeraa foundation/sf5.jpeg"
+  ]
+};
 const esc = (value) => String(value).replace(/[&<>"']/g, (character) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
 })[character]);
@@ -285,16 +308,23 @@ function hallRows() {
   return halls.map((hall, index) => {
     const symbols = ["⌂", "❋", "▧"];
     const occupancy = Math.min(100, state.availability.filter((slot) => slot.hall_id === hall.id && ["pending", "confirmed"].includes(slot.status)).length * 14);
-    return `<div class="hall-row"><div class="hall-visual">${symbols[index % symbols.length]}</div><div class="hall-details"><strong>${esc(hall.name)}</strong><span>Capacity ${hall.capacity} · ${esc(hall.details)}</span>${hallReferences(hall)}</div><div class="occupancy"><b>${occupancy}%</b><div class="progress-track"><div class="progress-fill" style="width:${occupancy}%"></div></div></div></div>`;
+    return `<article class="hall-row"><div class="hall-visual">${symbols[index % symbols.length]}</div><div class="hall-details"><strong>${esc(hall.name)}</strong><span>Community hall · Capacity ${hall.capacity} · ${esc(hall.details)}</span>${hallReferences(hall)}</div><div class="occupancy"><b>${occupancy}%</b><div class="progress-track"><div class="progress-fill" style="width:${occupancy}%"></div></div></article>`;
   }).join("");
 }
 function hallReferences(hall) {
   const locationUrl = externalUrl(hall.location_url);
   const photoLinks = Array.isArray(hall.photo_links) ? hall.photo_links : [];
-  return `<div class="hall-references">${locationUrl ? `<a href="${esc(locationUrl)}" target="_blank" rel="noopener noreferrer">Location ↗</a>` : ""}${photoLinks.map((link, index) => {
+  const photoFiles = hallPhotoFiles[hall.id] || [];
+  const gallery = photoFiles.length
+    ? `<div class="hall-photo-gallery" role="group" aria-label="${esc(hall.name)} venue photos">${photoFiles.map((file, index) => {
+      const imageUrl = encodeURI(file);
+      return `<a class="hall-photo-link" href="${esc(imageUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(hall.name)} photo ${index + 1} at full size"><img src="${esc(imageUrl)}" alt="${esc(hall.name)} venue photo ${index + 1}" loading="lazy" decoding="async"></a>`;
+    }).join("")}</div>`
+    : "";
+  return `<div class="hall-references">${locationUrl ? `<a class="hall-map-link" href="${esc(locationUrl)}" target="_blank" rel="noopener noreferrer" aria-label="Open ${esc(hall.name)} in Google Maps">Open in Google Maps ↗</a>` : ""}${photoLinks.map((link, index) => {
     const url = externalUrl(link);
-    return url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Photo reference ${index + 1} ↗</a>` : "";
-  }).join("")}</div>`;
+    return url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">Photo reference ${index + 1} on Maps ↗</a>` : "";
+  }).join("")}</div>${gallery}`;
 }
 function maintenanceRows(items) {
   return items.length ? items.map((item) => `<div class="maintenance-row"><div class="maintenance-marker">⌁</div><div class="maintenance-copy"><strong>${esc(item.task)}</strong><span>${formatDate(item.date)} · ${esc(item.hall)}</span></div>${statusTag(item.status)}</div>`).join("") : `<div class="empty-state"><strong>No upcoming maintenance</strong>Everything is looking good.</div>`;
